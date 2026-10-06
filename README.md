@@ -11,6 +11,11 @@ A lightweight, highly concurrent infrastructure monitoring middleware for Expres
 
 `express-pulse` provides a plug-and-play `/health` endpoint that pings your underlying databases and caches simultaneously, returning a load-balancer-friendly JSON report. It is built with zero dependency bloat—you bring your own database drivers, and we handle the monitoring.
 
+## ⚡ Live Playground
+Want to see it in action before installing? Test all database, AI, and infrastructure monitors in real-time using our Next.js sandbox:
+
+👉 [**Launch express-pulse Playground**](https://pulse-playground-black.vercel.app)
+
 ## Features
 * **Zero Dependency Bloat:** We don't install heavy database drivers. You pass in your existing instances.
 * **Concurrent Execution:** Pings all services simultaneously using `Promise.all` for zero-bottleneck monitoring.
