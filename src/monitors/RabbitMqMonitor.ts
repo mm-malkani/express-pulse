@@ -1,25 +1,57 @@
-import { PulseMonitor, ServiceHealth } from "../config/types";
+
+import {
+  MonitorContext,
+  PulseMonitor,
+  ServiceHealth,
+} from '../config/types';
 
 export class RabbitMqMonitor implements PulseMonitor {
-  private name: string;
-  private client: any;
+  private readonly name: string;
+  private readonly client: any;
 
   constructor(name: string, client: any) {
     this.name = name;
     this.client = client;
   }
 
-  async check(): Promise<ServiceHealth> {
-    try {
-        const startTime = performance.now();
+  async check(context?: MonitorContext): Promise<ServiceHealth> {
+    const startedAt = performance.now();
 
-        const channel = await this.client.createChannel();
-        await channel.close();
-        const latency = Math.round(performance.now() - startTime);
-        return { name: this.name, status: "up", latency: latency };
+    const result = (status: 'up' | 'down'): ServiceHealth => ({
+      name: this.name,
+      status,
+      latency: Math.round(performance.now() - startedAt),
+    });
+
+    if (context?.signal.aborted) {
+      return result('down');
     }
-        catch (error) {
-        return { name: this.name, status: "down", latency: 0 };
-        }
+
+    let channel: any;
+
+    try {
+      if (
+        !this.client ||
+        typeof this.client.createChannel !== 'function'
+      ) {
+        throw new Error('Invalid RabbitMQ client');
+      }
+
+      channel = await this.client.createChannel();
+
+      if (!channel || typeof channel.close !== 'function') {
+        throw new Error('Invalid RabbitMQ channel');
+      }
+
+      await channel.close();
+
+      if (context?.signal.aborted) {
+        return result('down');
+      }
+
+      return result('up');
+    } catch {
+      return result('down');
+    }
   }
 }

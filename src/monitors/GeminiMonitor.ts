@@ -1,24 +1,63 @@
-export class GeminiMonitor {
-  name: string;
-  apiKey: string;
+
+import {
+  MonitorContext,
+  PulseMonitor,
+  ServiceHealth,
+} from '../config/types';
+
+export class GeminiMonitor implements PulseMonitor {
+  private readonly name: string;
+  private readonly apiKey: string;
 
   constructor(name: string, apiKey: string) {
     this.name = name;
     this.apiKey = apiKey;
   }
 
-  async check() {
-    const start = Date.now();
+  async check(context?: MonitorContext): Promise<ServiceHealth> {
+    const startedAt = performance.now();
+
+    const result = (status: 'up' | 'down'): ServiceHealth => ({
+      name: this.name,
+      status,
+      latency: Math.round(performance.now() - startedAt),
+    });
+
+    if (context?.signal.aborted) {
+      return result('down');
+    }
+
     try {
-      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${this.apiKey}`);
-      
-      return {
-        service: this.name,
-        status: response.ok ? "up" : "down",
-        latency: `${Date.now() - start}ms`,
-      };
-    } catch (error: any) {
-      return { service: this.name, status: "down", error: error.message };
+      if (!this.apiKey || !this.apiKey.trim()) {
+        return result('down');
+      }
+
+      const response = await fetch(
+        'https://generativelanguage.googleapis.com/v1beta/models',
+        {
+          method: 'GET',
+          headers: {
+            'x-goog-api-key': this.apiKey,
+          },
+          ...(context?.signal ? { signal: context.signal } : {}),
+        },
+      );
+
+      if (context?.signal.aborted) {
+        if (response.body && !response.bodyUsed) {
+          void response.body.cancel().catch(() => { });
+        }
+
+        return result('down');
+      }
+
+      if (response.body && !response.bodyUsed) {
+        void response.body.cancel().catch(() => { });
+      }
+
+      return result(response.ok ? 'up' : 'down');
+    } catch {
+      return result('down');
     }
   }
 }

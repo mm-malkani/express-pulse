@@ -1,14 +1,21 @@
+
 export interface ExpressPulseConfig {
     endpoint?: string;
-    monitors?: PulseMonitor[]
+    monitors?: PulseMonitor[];
+    timeoutMs?: number;
+    concurrency?: number;
 }
 
-export interface ServiceHealth{
+export interface ServiceHealth {
     name: string;
-    status: "up" | "down";
-    latency: number
+    status: 'up' | 'down';
+    latency: number;
+}
+
+export interface MonitorContext {
+    signal: AbortSignal;
 }
 
 export interface PulseMonitor {
-    check(): Promise<ServiceHealth>;
+    check(context?: MonitorContext): Promise<ServiceHealth>;
 }

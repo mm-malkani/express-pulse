@@ -1,26 +1,55 @@
-import { PulseMonitor, ServiceHealth } from '../config/types';
+
+import {
+    MonitorContext,
+    PulseMonitor,
+    ServiceHealth,
+} from '../config/types';
 
 export class HttpMonitor implements PulseMonitor {
-    private name: string;
-    private url: string;
+    private readonly name: string;
+    private readonly url: string;
 
     constructor(name: string, url: string) {
         this.name = name;
         this.url = url;
     }
 
-    async check(): Promise<ServiceHealth> {
-        try {
-            const startTime = performance.now();
-            const response = await fetch(this.url);
-            if (!response.ok) {
-                throw new Error(`HTTP monitor returned status ${response.status}`);
-            }
-            const latency = Math.round(performance.now() - startTime);
-            return { name: this.name, status: 'up', latency: latency };
+    async check(context?: MonitorContext): Promise<ServiceHealth> {
+        const startedAt = performance.now();
+
+        const result = (status: 'up' | 'down'): ServiceHealth => ({
+            name: this.name,
+            status,
+            latency: Math.round(performance.now() - startedAt),
+        });
+
+        if (context?.signal.aborted) {
+            return result('down');
         }
-        catch (error) {
-            return { name: this.name, status: 'down', latency: 0 };
+
+        try {
+            const response = await fetch(this.url, {
+                method: 'GET',
+                ...(context?.signal ? { signal: context.signal } : {}),
+            });
+
+            // We only need the response status. Cancel the unused body
+            // to release resources without delaying the health check.
+            try {
+                if (response.body && !response.bodyUsed) {
+                    void response.body.cancel().catch(() => { });
+                }
+            } catch {
+                // Body cleanup must not change the health result.
+            }
+
+            if (context?.signal.aborted) {
+                return result('down');
+            }
+
+            return result(response.ok ? 'up' : 'down');
+        } catch {
+            return result('down');
         }
     }
 }

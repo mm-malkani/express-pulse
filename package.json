@@ -10,7 +10,8 @@
   "scripts": {
     "build": "tsc",
     "prepublishOnly": "npm run build",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "repository": {
     "type": "git",
@@ -36,7 +37,8 @@
     "@types/node": "^25.9.0",
     "@types/ws": "^8.18.1",
     "express": "^5.2.1",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   },
   "peerDependencies": {
     "express": "^4.0.0 || ^5.0.0"

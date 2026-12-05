@@ -1,18 +1,39 @@
-import { Request, Response, NextFunction } from 'express';
-import { ExpressPulseConfig, ServiceHealth } from './config/types';
 
-export function expressPulse(config?: ExpressPulseConfig) {
-    const targetEndpoint = config?.endpoint || '/health';
-    return async function (req: Request, res: Response, next: NextFunction) {
-        if(req.path === targetEndpoint && req.method === 'GET') {
-            let servicesResults: ServiceHealth[] = [];  
-            if(config?.monitors && config.monitors.length > 0) {
-                const promises = config.monitors.map(monitor => monitor.check());
-                servicesResults = await Promise.all(promises);
-            }
-            res.status(200).json({status: 'ok', timestamp: new Date().toISOString(), services: servicesResults});
-        } else {
+import { Request, Response, NextFunction } from 'express';
+import { ExpressPulseConfig } from './config/types';
+import { runHealthChecks } from './engine/healthEngine';
+
+export function expressPulse(config: ExpressPulseConfig = {}) {
+    const targetEndpoint = config.endpoint ?? '/health';
+
+    return async function (
+        req: Request,
+        res: Response,
+        next: NextFunction,
+    ): Promise<void> {
+        if (req.path !== targetEndpoint || req.method !== 'GET') {
             next();
+            return;
+        }
+
+        try {
+            const report = await runHealthChecks(
+                config.monitors ?? [],
+                {
+                    ...(config.timeoutMs !== undefined
+                        ? { timeoutMs: config.timeoutMs }
+                        : {}),
+                    ...(config.concurrency !== undefined
+                        ? { concurrency: config.concurrency }
+                        : {}),
+                },
+            );
+
+            res.status(report.status === 'ok' ? 200 : 503).json(report);
+        } catch (error) {
+            // Explicit forwarding supports Express 4 and remains
+            // compatible with Express 5.
+            next(error);
         }
     };
 }

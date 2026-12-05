@@ -1,31 +1,109 @@
-export class GraphQlMonitor {
-  name: string;
-  endpoint: string;
 
-  constructor(name: string, endpoint: string) {
-    this.name = name;
-    this.endpoint = endpoint;
+import {
+  MonitorContext,
+  PulseMonitor,
+  ServiceHealth,
+} from '../config/types';
+
+function isSuccessfulGraphQLResponse(value: unknown): boolean {
+  if (
+    typeof value !== 'object' ||
+    value === null ||
+    Array.isArray(value)
+  ) {
+    return false;
   }
 
-  async check() {
-    const start = Date.now();
+  const payload = value as Record<string, unknown>;
+
+  if (
+    !('data' in payload) ||
+    typeof payload.data !== 'object' ||
+    payload.data === null ||
+    Array.isArray(payload.data)
+  ) {
+    return false;
+  }
+
+  // Any GraphQL errors indicate that the health query did not
+  // complete successfully, even when partial data is present.
+  if ('errors' in payload) {
+    return false;
+  }
+
+  return true;
+}
+
+function cancelResponseBody(response: Response): void {
+  try {
+    if (response.body && !response.bodyUsed) {
+      void response.body.cancel().catch(() => { });
+    }
+  } catch {
+    // Body cleanup must not change the health result.
+  }
+}
+
+export class GraphQlMonitor implements PulseMonitor {
+  private readonly name: string;
+  private readonly endpoint: string;
+  private readonly query: string;
+
+  constructor(
+    name: string,
+    endpoint: string,
+    query = '{ __typename }',
+  ) {
+    this.name = name;
+    this.endpoint = endpoint;
+    this.query = query;
+  }
+
+  async check(context?: MonitorContext): Promise<ServiceHealth> {
+    const startedAt = performance.now();
+
+    const result = (status: 'up' | 'down'): ServiceHealth => ({
+      name: this.name,
+      status,
+      latency: Math.round(performance.now() - startedAt),
+    });
+
+    if (context?.signal.aborted) {
+      return result('down');
+    }
+
     try {
       const response = await fetch(this.endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: "{ __typename }" }),
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({ query: this.query }),
+        ...(context?.signal ? { signal: context.signal } : {}),
       });
 
-      const data = await response.json();
-      const isUp = response.ok && !data.errors;
+      if (context?.signal.aborted) {
+        cancelResponseBody(response);
+        return result('down');
+      }
 
-      return {
-        service: this.name,
-        status: isUp ? "up" : "down",
-        latency: `${Date.now() - start}ms`,
-      };
-    } catch (error: any) {
-      return { service: this.name, status: "down", error: error.message };
+      if (!response.ok) {
+        cancelResponseBody(response);
+        return result('down');
+      }
+
+      const payload: unknown = await response.json();
+
+      if (context?.signal.aborted) {
+        return result('down');
+      }
+
+      return result(
+        isSuccessfulGraphQLResponse(payload) ? 'up' : 'down',
+      );
+    } catch {
+      return result('down');
     }
   }
 }

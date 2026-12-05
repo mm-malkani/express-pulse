@@ -1,24 +1,52 @@
-import { PulseMonitor, ServiceHealth } from '../config/types';
 
+import {
+    MonitorContext,
+    PulseMonitor,
+    ServiceHealth,
+} from '../config/types';
 
 export class ElasticsearchMonitor implements PulseMonitor {
-    private name: string;
-    private client: any;
+    private readonly name: string;
+    private readonly client: any;
 
     constructor(name: string, client: any) {
         this.name = name;
         this.client = client;
     }
 
-    async check(): Promise<ServiceHealth> {
-        try {
-            const startTime = performance.now();
-            await this.client.ping();
-            const latency = Math.round(performance.now() - startTime);
-            return { name: this.name, status: 'up', latency: latency };
+    async check(context?: MonitorContext): Promise<ServiceHealth> {
+        const startedAt = performance.now();
+
+        const result = (status: 'up' | 'down'): ServiceHealth => ({
+            name: this.name,
+            status,
+            latency: Math.round(performance.now() - startedAt),
+        });
+
+        if (context?.signal.aborted) {
+            return result('down');
         }
-        catch (error) {
-            return { name: this.name, status: 'down', latency: 0 };
+
+        try {
+            if (!this.client || typeof this.client.ping !== 'function') {
+                throw new Error('Invalid Elasticsearch client');
+            }
+
+            const response = await this.client.ping();
+
+            if (context?.signal.aborted) {
+                return result('down');
+            }
+
+            // Elasticsearch client versions may resolve ping() with
+            // undefined on success, or a boolean response.
+            if (response === false) {
+                return result('down');
+            }
+
+            return result('up');
+        } catch {
+            return result('down');
         }
     }
 }

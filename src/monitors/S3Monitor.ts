@@ -1,28 +1,45 @@
-import { PulseMonitor, ServiceHealth } from '../config/types';
 
+import {
+    MonitorContext,
+    PulseMonitor,
+    ServiceHealth,
+} from '../config/types';
 
 export class S3Monitor implements PulseMonitor {
-    private name: string;
-    private bucketUrl: string;
+    private readonly name: string;
+    private readonly bucketUrl: string;
 
     constructor(name: string, bucketUrl: string) {
         this.name = name;
         this.bucketUrl = bucketUrl;
     }
 
-    async check(): Promise<ServiceHealth> {
+    async check(context?: MonitorContext): Promise<ServiceHealth> {
+        const startedAt = performance.now();
+
+        const result = (status: 'up' | 'down'): ServiceHealth => ({
+            name: this.name,
+            status,
+            latency: Math.round(performance.now() - startedAt),
+        });
+
+        if (context?.signal.aborted) {
+            return result('down');
+        }
+
         try {
-            const startTime = performance.now();
-            const response = await fetch(this.bucketUrl, { method: 'HEAD' });
-            if (response.status >= 500) {
-                throw new Error(`S3 bucket returned status ${response.status}`);
+            const response = await fetch(this.bucketUrl, {
+                method: 'HEAD',
+                ...(context?.signal ? { signal: context.signal } : {}),
+            });
+
+            if (context?.signal.aborted) {
+                return result('down');
             }
 
-            const latency = Math.round(performance.now() - startTime);
-            return { name: this.name, status: 'up', latency: latency };
-        }
-        catch (error) {
-            return { name: this.name, status: 'down', latency: 0 };
+            return result(response.ok ? 'up' : 'down');
+        } catch {
+            return result('down');
         }
     }
 }

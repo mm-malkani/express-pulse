@@ -1,22 +1,46 @@
-import {PulseMonitor, ServiceHealth} from '../config/types';
+
+import {
+    MonitorContext,
+    PulseMonitor,
+    ServiceHealth,
+} from '../config/types';
 
 export class PostgresMonitor implements PulseMonitor {
-    private name: string;
-    private client: any;
+    private readonly name: string;
+    private readonly client: any;
 
     constructor(name: string, client: any) {
         this.name = name;
         this.client = client;
     }
 
-    async check(): Promise<ServiceHealth> {
+    async check(context?: MonitorContext): Promise<ServiceHealth> {
+        const startedAt = performance.now();
+
+        const result = (status: 'up' | 'down'): ServiceHealth => ({
+            name: this.name,
+            status,
+            latency: Math.round(performance.now() - startedAt),
+        });
+
+        if (context?.signal.aborted) {
+            return result('down');
+        }
+
         try {
-            const startTime = performance.now();
+            if (!this.client || typeof this.client.query !== 'function') {
+                throw new Error('Invalid PostgreSQL client');
+            }
+
             await this.client.query('SELECT 1');
-            const latency = Math.round(performance.now() - startTime);
-            return {name: this.name, status: 'up', latency: latency};
-        } catch (error) {
-            return {name: this.name, status: 'down', latency: 0};
+
+            if (context?.signal.aborted) {
+                return result('down');
+            }
+
+            return result('up');
+        } catch {
+            return result('down');
         }
     }
 }

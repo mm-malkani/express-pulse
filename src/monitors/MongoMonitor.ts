@@ -1,32 +1,59 @@
-import { PulseMonitor, ServiceHealth } from '../config/types';
+
+import {
+    MonitorContext,
+    PulseMonitor,
+    ServiceHealth,
+} from '../config/types';
 
 export class MongoMonitor implements PulseMonitor {
-    private name: string;
-    private client: any;
+    private readonly name: string;
+    private readonly client: any;
 
     constructor(name: string, client: any) {
         this.name = name;
         this.client = client;
     }
 
-    async check(): Promise<ServiceHealth> {
-        try {
+    async check(context?: MonitorContext): Promise<ServiceHealth> {
+        const startedAt = performance.now();
 
-            const startTime = performance.now();
+        const result = (status: 'up' | 'down'): ServiceHealth => ({
+            name: this.name,
+            status,
+            latency: Math.round(performance.now() - startedAt),
+        });
+
+        if (context?.signal.aborted) {
+            return result('down');
+        }
+
+        try {
             let db;
-            if(this.client?.connection?.db) {
+
+            // Mongoose connection support.
+            if (this.client?.connection?.db) {
                 db = this.client.connection.db;
-            } else if (this.client?.db) {
+            }
+            // Native MongoDB MongoClient support.
+            else if (typeof this.client?.db === 'function') {
                 db = this.client.db();
             } else {
-                throw new Error("Invalid MongoDB client");
+                throw new Error('Invalid MongoDB client');
+            }
+
+            if (!db || typeof db.command !== 'function') {
+                throw new Error('Invalid MongoDB database instance');
             }
 
             await db.command({ ping: 1 });
-            const latency = Math.round(performance.now() - startTime);  
-            return {name: this.name, status: 'up', latency: latency};
-        } catch (error) {
-            return {name: this.name, status: 'down', latency: 0};
+
+            if (context?.signal.aborted) {
+                return result('down');
+            }
+
+            return result('up');
+        } catch {
+            return result('down');
         }
     }
 }
