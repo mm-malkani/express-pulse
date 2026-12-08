@@ -1,14 +1,136 @@
 {
   "name": "@mmalk2405/express-pulse",
-  "version": "1.0.1",
-  "description": "A lightweight, zero-dependency infrastructure monitoring middleware for Express.js",
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
+  "version": "2.0.0",
+  "description": "A lightweight, framework-independent health-check engine with an optional Express.js adapter",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/esm/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    },
+    "./core": {
+      "import": {
+        "types": "./dist/esm/core/index.d.ts",
+        "default": "./dist/esm/core/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/core/index.d.ts",
+        "default": "./dist/cjs/core/index.js"
+      }
+    },
+    "./express": {
+      "import": {
+        "types": "./dist/esm/adapters/express/index.d.ts",
+        "default": "./dist/esm/adapters/express/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/adapters/express/index.d.ts",
+        "default": "./dist/cjs/adapters/express/index.js"
+      }
+    },
+    "./monitors": {
+      "import": {
+        "types": "./dist/esm/monitors/index.d.ts",
+        "default": "./dist/esm/monitors/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/monitors/index.d.ts",
+        "default": "./dist/cjs/monitors/index.js"
+      }
+    },
+    "./monitors/databases": {
+      "import": {
+        "types": "./dist/esm/monitors/databases/index.d.ts",
+        "default": "./dist/esm/monitors/databases/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/monitors/databases/index.d.ts",
+        "default": "./dist/cjs/monitors/databases/index.js"
+      }
+    },
+    "./monitors/messaging": {
+      "import": {
+        "types": "./dist/esm/monitors/messaging/index.d.ts",
+        "default": "./dist/esm/monitors/messaging/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/monitors/messaging/index.d.ts",
+        "default": "./dist/cjs/monitors/messaging/index.js"
+      }
+    },
+    "./monitors/cloud": {
+      "import": {
+        "types": "./dist/esm/monitors/cloud/index.d.ts",
+        "default": "./dist/esm/monitors/cloud/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/monitors/cloud/index.d.ts",
+        "default": "./dist/cjs/monitors/cloud/index.js"
+      }
+    },
+    "./monitors/http": {
+      "import": {
+        "types": "./dist/esm/monitors/http/index.d.ts",
+        "default": "./dist/esm/monitors/http/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/monitors/http/index.d.ts",
+        "default": "./dist/cjs/monitors/http/index.js"
+      }
+    },
+    "./monitors/ai": {
+      "import": {
+        "types": "./dist/esm/monitors/ai/index.d.ts",
+        "default": "./dist/esm/monitors/ai/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/monitors/ai/index.d.ts",
+        "default": "./dist/cjs/monitors/ai/index.js"
+      }
+    },
+    "./monitors/infrastructure": {
+      "import": {
+        "types": "./dist/esm/monitors/infrastructure/index.d.ts",
+        "default": "./dist/esm/monitors/infrastructure/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/monitors/infrastructure/index.d.ts",
+        "default": "./dist/cjs/monitors/infrastructure/index.js"
+      }
+    },
+    "./integrations/ws": {
+      "import": {
+        "types": "./dist/esm/integrations/index.d.ts",
+        "default": "./dist/esm/integrations/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/integrations/index.d.ts",
+        "default": "./dist/cjs/integrations/index.js"
+      }
+    }
+  },
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
   ],
   "scripts": {
-    "build": "tsc",
+    "clean": "node -e \"import('node:fs').then(fs => fs.rmSync('dist', { recursive: true, force: true }))\"",
+    "build": "npm run clean && tsc -p tsconfig.esm.json && tsc -p tsconfig.cjs.json && node -e \"import('node:fs').then(fs => fs.writeFileSync('dist/cjs/package.json', JSON.stringify({ type: 'commonjs' }, null, 2) + '\\n'))\"",
+    "typecheck": "tsc --noEmit",
     "prepublishOnly": "npm run build",
     "test": "vitest run",
     "test:watch": "vitest"
@@ -38,13 +160,19 @@
     "@types/ws": "^8.18.1",
     "express": "^5.2.1",
     "typescript": "^6.0.3",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "ws": "^8.21.3"
   },
   "peerDependencies": {
+    "@types/express": "^4.17.0 || ^5.0.0",
     "express": "^4.0.0 || ^5.0.0"
   },
-  "dependencies": {
-    "firebase-admin": "^14.3.0",
-    "ws": "^8.21.3"
+  "peerDependenciesMeta": {
+    "@types/express": {
+      "optional": true
+    },
+    "express": {
+      "optional": true
+    }
   }
 }
