@@ -2,6 +2,11 @@
 
 A lightweight, framework-independent health-check engine for Node.js with zero runtime dependencies and an optional Express.js middleware adapter.
 
+## ⚡ Live Playground
+Want to see it in action before installing? Test all database, AI, and infrastructure monitors in real-time using our Next.js sandbox:
+
+👉 [**Launch express-pulse Playground**](https://pulse-playground-black.vercel.app)
+
 ## Features
 
 - **Framework-Independent Core:** Run concurrent health checks in any Node.js service, worker, CLI, or HTTP framework via `runHealthChecks`.
