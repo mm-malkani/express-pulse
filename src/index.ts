@@ -1,39 +1,44 @@
-// --- Core & Types ---
-export { expressPulse } from './middleware';
-export { PulseMonitor, ServiceHealth } from './config/types';
+// --- Core ---
+export {
+    HealthConfigurationError,
+    runHealthChecks,
+} from './core/index.js';
+export type {
+    HealthEngineOptions,
+    HealthReport,
+    MonitorContext,
+    PulseMonitor,
+    ServiceHealth,
+} from './core/index.js';
 
-// --- NoSQL Monitors ---
-export { MongoMonitor } from './monitors/MongoMonitor';
-export { RedisMonitor } from './monitors/RedisMonitor';
+// --- Express Adapter ---
+export { expressPulse } from './adapters/express/index.js';
+export type { ExpressPulseConfig } from './adapters/express/index.js';
 
-// --- Relational (SQL) Monitors ---
-export { PostgresMonitor } from './monitors/PostgresMonitor';
-export { MysqlMonitor } from './monitors/MysqlMonitor';
-export { MssqlMonitor } from './monitors/MssqlMonitor';
+// --- Monitors ---
+export {
+    ClaudeMonitor,
+    DockerMonitor,
+    ElasticsearchMonitor,
+    GeminiMonitor,
+    GraphQlMonitor,
+    GroqMonitor,
+    HttpMonitor,
+    KafkaMonitor,
+    MongoMonitor,
+    MssqlMonitor,
+    MysqlMonitor,
+    OpenAIMonitor,
+    PostgresMonitor,
+    RabbitMqMonitor,
+    RedisMonitor,
+    S3Monitor,
+} from './monitors/index.js';
 
-// --- Message Brokers ---
-export { RabbitMqMonitor } from './monitors/RabbitMqMonitor';
-export { KafkaMonitor } from './monitors/KafkaMonitor';
-
-// --- Search Engines & Advanced NoSQL ---
-export { ElasticsearchMonitor } from './monitors/ElasticsearchMonitor';
-export { GraphQlMonitor } from './monitors/GraphQlMonitor';
-
-// --- Cloud & External Services ---
-export { S3Monitor } from './monitors/S3Monitor';
-export { HttpMonitor } from './monitors/HttpMonitor';
-export { DockerMonitor } from './monitors/DockerMonitor';
-
-// --- AI & LLM Monitors ---
-export { OpenAIMonitor } from './monitors/OpenAIMonitor';
-export { GeminiMonitor } from './monitors/GeminiMonitor';
-export { GroqMonitor } from './monitors/GroqMonitor';
-export { ClaudeMonitor } from './monitors/ClaudeMonitor';
-
-
-// --- Firebase ---
-export { FirebaseAdminMonitor } from './monitors/FirebaseAdminMonitor';
-
-// --- WebSocket ---
-export { WsMonitor } from './monitors/WsMonitor';
-
+// --- Integrations ---
+export { WsMonitor } from './integrations/index.js';
+export type {
+    WebSocketConstructor,
+    WebSocketLike,
+    WsMonitorOptions,
+} from './integrations/index.js';
